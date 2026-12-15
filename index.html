@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>MoneyWise — Student Pocket Money &amp; Savings Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=14">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="app.js?v=14" defer></script>
+</head>
+
+<body>
+  <div class="bg-ambient" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sticky Pro Top Bar -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">MoneyWise</h1>
+            <span class="brand-tag">Student Edition</span>
+          </div>
+          <p class="brand-subtitle">Smart pocket money, budgets &amp; savings tracker</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="monthCycleBadge" class="pill-badge cycle-badge" aria-live="polite">Month #1</span>
+        <button type="button" id="monthlyResetBtn" class="btn btn-secondary"
+          title="Start a new monthly savings cycle without deleting past history">
+          <svg class="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          Monthly Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Status / Feedback Banner -->
+    <div id="statusToast" class="status-toast" role="status" aria-live="polite" hidden>
+      <span id="statusToastText" class="status-toast-text"></span>
+      <button type="button" id="dismissToastBtn" class="toast-dismiss-btn" aria-label="Discard notification"
+        title="Discard notification">&times;</button>
+    </div>
+
+    <main class="main-content">
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Financial Summary">
+        <article class="kpi-card kpi-in">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Received</span>
+            <span class="kpi-icon-wrap kpi-icon-in" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 7 7 17" />
+                <path d="M17 17H7V7" />
+              </svg>
+            </span>
+          </div>
+          <strong class="kpi-value" id="totalReceivedValue">₹0</strong>
+          <span class="kpi-meta" id="receivedCountMeta">0 entries</span>
+        </article>
+
+        <article class="kpi-card kpi-out">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Spent</span>
+            <span class="kpi-icon-wrap kpi-icon-out" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </span>
+          </div>
+          <strong class="kpi-value" id="totalSpentValue">₹0</strong>
+          <span class="kpi-meta" id="spentCountMeta">0 entries</span>
+        </article>
+
+        <article class="kpi-card kpi-balance kpi-hero" id="balanceCard">
+          <div class="kpi-header">
+            <span class="kpi-label">Current Balance</span>
+            <span class="kpi-icon-wrap kpi-icon-balance" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 3h12" />
+                <path d="M6 8h12" />
+                <path d="M6 13l8.5 8" />
+                <path d="M6 13h3a4.5 4.5 0 0 0 0-10" />
+              </svg>
+            </span>
+          </div>
+          <strong class="kpi-value" id="currentBalanceValue">₹0</strong>
+          <span class="kpi-meta" id="balanceMeta">Available pocket money balance</span>
+        </article>
+      </section>
+
+      <!-- Minimized Smart Alerts Bar (shown when user discards the alerts bar) -->
+      <div id="alertsMinimizedBar" class="alerts-minimized-bar" hidden>
+        <span class="alerts-minimized-text" id="alertsMinimizedText">Smart Alerts hidden (0 active)</span>
+        <button type="button" id="restoreAlertsSectionBtn" class="btn btn-secondary btn-sm">Show Smart Alerts</button>
+      </div>
+
+      <!-- Smart Alerts Section (F6) -->
+      <section id="alertsSection" class="card alerts-section" aria-label="Smart Alerts">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-icon section-icon-indigo" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </span>
+            <div>
+              <div class="alerts-heading-row">
+                <h2 class="section-title">Smart Alerts</h2>
+                <span id="alertsCountBadge" class="pill-badge">0 active</span>
+              </div>
+              <p class="section-subtitle">Interactive insights with quick actions, breakdowns &amp; thresholds</p>
+            </div>
+          </div>
+          <div class="alerts-header-actions">
+            <button type="button" id="restoreAlertsBtn" class="btn btn-ghost btn-sm" hidden>
+              Restore Hidden (0)
+            </button>
+            <button type="button" id="toggleAlertSettingsBtn" class="btn btn-ghost btn-sm" aria-expanded="false"
+              aria-controls="alertSettingsPanel">
+              Alert Settings
+            </button>
+            <button type="button" id="dismissAlertsSectionBtn" class="icon-btn" aria-label="Discard Smart Alerts bar"
+              title="Discard Smart Alerts bar">
+              &times;
+            </button>
+          </div>
+        </div>
+
+        <div id="alertSettingsPanel" class="alert-settings-panel" hidden>
+          <div class="alert-setting-item">
+            <div class="label-row">
+              <label for="categoryThresholdInput" class="form-label-sm">Category Share Warning</label>
+              <strong id="categoryThresholdValue" class="setting-readout">40%</strong>
+            </div>
+            <input type="range" id="categoryThresholdInput" class="range-input" min="20" max="75" step="5" value="40">
+          </div>
+
+          <div class="alert-setting-item">
+            <div class="label-row">
+              <label for="dailyPaceThresholdInput" class="form-label-sm">High Daily Pace Alert</label>
+              <strong id="dailyPaceThresholdValue" class="setting-readout">₹500/day</strong>
+            </div>
+            <input type="range" id="dailyPaceThresholdInput" class="range-input" min="100" max="1500" step="50"
+              value="500">
+          </div>
+
+          <div class="alert-setting-reset">
+            <button type="button" id="resetAlertSettingsBtn" class="text-btn">Reset Defaults</button>
+          </div>
+        </div>
+
+        <div id="alertsContainer" class="alerts-list" aria-live="polite"></div>
+      </section>
+
+      <!-- Primary Dashboard Grid -->
+      <div class="dashboard-grid">
+        <!-- Left Column: Add Transaction (F1) + Savings Goal (F5) + Budget -->
+        <div class="dashboard-col">
+          <!-- Add Transaction Form (F1) -->
+          <section id="addTransactionSection" class="card" aria-labelledby="addTransactionHeading">
+            <div class="section-header">
+              <div class="section-title-group">
+                <span class="section-icon section-icon-emerald" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 8v8" />
+                    <path d="M8 12h8" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="addTransactionHeading" class="section-title">Add Transaction</h2>
+                  <p class="section-subtitle">Log pocket money received or expenses</p>
+                </div>
+              </div>
+            </div>
+
+            <form id="transactionForm" class="stack-form" novalidate>
+              <div class="form-group">
+                <span class="form-label">Transaction Type <span class="required-mark">*</span></span>
+                <div class="segmented-control" role="radiogroup" aria-label="Money In or Out">
+                  <label class="segment-option">
+                    <input type="radio" name="txType" value="in">
+                    <span class="segment-pill segment-in">+ Money In</span>
+                  </label>
+                  <label class="segment-option">
+                    <input type="radio" name="txType" value="out" checked>
+                    <span class="segment-pill segment-out">- Money Out</span>
+                  </label>
+                </div>
+                <p class="field-error" id="txTypeError" role="alert"></p>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="txDate" class="form-label">Date <span class="required-mark">*</span></label>
+                    <button type="button" id="fillTodayBtn" class="text-btn">Use Today</button>
+                  </div>
+                  <input type="text" id="txDate" name="txDate" class="form-input" placeholder="YYYY-MM-DD"
+                    inputmode="numeric" maxlength="10" autocomplete="off" aria-describedby="txDateError" required>
+                  <p class="field-error" id="txDateError" role="alert"></p>
+                </div>
+
+                <div class="form-group">
+                  <label for="txAmount" class="form-label">Amount (₹) <span class="required-mark">*</span></label>
+                  <input type="text" id="txAmount" name="txAmount" class="form-input" placeholder="e.g. 250"
+                    inputmode="decimal" autocomplete="off" aria-describedby="txAmountError" required>
+                  <p class="field-error" id="txAmountError" role="alert"></p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="txCategory" class="form-label">Category <span class="required-mark">*</span></label>
+                <select id="txCategory" name="txCategory" class="form-input" aria-describedby="txCategoryError"
+                  required>
+                  <option value="">Select a category...</option>
+                  <option value="Pocket Money">Pocket Money</option>
+                  <option value="Food and Snacks">Food and Snacks</option>
+                  <option value="Travel">Travel</option>
+                  <option value="Books">Books</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Other">Other</option>
+                </select>
+                <p class="field-error" id="txCategoryError" role="alert"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="txNote" class="form-label">Note <span class="optional-tag">(Optional)</span></label>
+                <input type="text" id="txNote" name="txNote" class="form-input"
+                  placeholder="e.g. College canteen lunch, bus pass..." maxlength="120" autocomplete="off">
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block">Add Transaction</button>
+            </form>
+          </section>
+
+          <!-- Savings Goal Card (F5) -->
+          <section id="goalSection" class="card" aria-labelledby="savingsGoalHeading">
+            <div class="section-header">
+              <div class="section-title-group">
+                <span class="section-icon section-icon-violet" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <circle cx="12" cy="12" r="6" />
+                    <circle cx="12" cy="12" r="2" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="savingsGoalHeading" class="section-title">Savings Goal</h2>
+                  <p class="section-subtitle">Track target amount &amp; deadline</p>
+                </div>
+              </div>
+              <button type="button" id="toggleGoalFormBtn" class="btn btn-ghost btn-sm">Edit Goal</button>
+            </div>
+
+            <!-- Goal Progress Summary -->
+            <div id="goalDisplay" class="goal-display">
+              <div class="goal-top-row">
+                <div>
+                  <h3 id="goalTitleText" class="goal-name">No goal set yet</h3>
+                  <p id="goalDateText" class="goal-date-meta">Set a target amount and date below</p>
+                </div>
+                <span id="goalPercentBadge" class="goal-percent-badge">0%</span>
+              </div>
+
+              <div class="progress-track" role="progressbar" id="goalProgressBar" aria-valuemin="0" aria-valuemax="100"
+                aria-valuenow="0" aria-label="Savings goal progress">
+                <div class="progress-fill" id="goalProgressFill" style="width: 0%;"></div>
+              </div>
+
+              <div class="goal-stats-row">
+                <span>Saved: <strong id="goalSavedAmount">₹0</strong></span>
+                <span>Target: <strong id="goalTargetAmount">₹0</strong></span>
+              </div>
+              <p id="goalRemainingText" class="goal-remaining-text"></p>
+            </div>
+
+            <!-- Goal Settings Form -->
+            <form id="goalForm" class="stack-form goal-form" novalidate>
+              <div class="form-group">
+                <label for="goalName" class="form-label">Goal Name <span class="optional-tag">(Optional)</span></label>
+                <input type="text" id="goalName" name="goalName" class="form-input"
+                  placeholder="e.g. Headphones, Semester Trip..." maxlength="80" autocomplete="off">
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="goalAmount" class="form-label">Target Amount (₹) <span
+                      class="required-mark">*</span></label>
+                  <input type="text" id="goalAmount" name="goalAmount" class="form-input" placeholder="e.g. 5000"
+                    inputmode="decimal" autocomplete="off" aria-describedby="goalAmountError" required>
+                  <p class="field-error" id="goalAmountError" role="alert"></p>
+                </div>
+
+                <div class="form-group">
+                  <label for="goalDate" class="form-label">Target Date <span class="required-mark">*</span></label>
+                  <input type="text" id="goalDate" name="goalDate" class="form-input" placeholder="YYYY-MM-DD"
+                    inputmode="numeric" maxlength="10" autocomplete="off" aria-describedby="goalDateError" required>
+                  <p class="field-error" id="goalDateError" role="alert"></p>
+                </div>
+              </div>
+
+              <div class="goal-form-actions">
+                <button type="submit" class="btn btn-primary">Save Goal</button>
+                <button type="button" id="clearGoalBtn" class="btn btn-ghost">Clear Goal</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- Right Column: Spending Chart (F5) + Saved History & Filters (F2, F3, F4) -->
+        <div class="dashboard-col">
+          <!-- Spending by Category Chart (F5) -->
+          <section class="card" aria-labelledby="chartHeading">
+            <div class="section-header">
+              <div class="section-title-group">
+                <span class="section-icon section-icon-rose" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                    <path d="M22 12A10 10 0 0 0 12 2v10z" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="chartHeading" class="section-title">Spending by Category</h2>
+                  <p class="section-subtitle">Breakdown of money spent across categories</p>
+                </div>
+              </div>
+              <span id="chartTotalBadge" class="pill-badge">Total Spent: ₹0</span>
+            </div>
+
+            <div class="chart-wrapper">
+              <div class="chart-canvas-box" id="chartCanvasBox">
+                <canvas id="spendingChart" aria-label="Spending by category chart"></canvas>
+              </div>
+              <div id="chartEmptyState" class="empty-state" hidden>
+                <p>No expenses recorded yet. Add a "Money Out" transaction to see your category chart.</p>
+              </div>
+              <ul id="chartLegendList" class="chart-legend-list" aria-label="Category spending breakdown"></ul>
+            </div>
+          </section>
+
+          <!-- Transaction History & Search/Filter (F2, F3, F4) -->
+          <section id="historySection" class="card" aria-labelledby="historyHeading">
+            <div class="section-header">
+              <div class="section-title-group">
+                <span class="section-icon section-icon-blue" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 6h13" />
+                    <path d="M8 12h13" />
+                    <path d="M8 18h13" />
+                    <path d="M3 6h.01" />
+                    <path d="M3 12h.01" />
+                    <path d="M3 18h.01" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="historyHeading" class="section-title">Transaction History</h2>
+                  <p class="section-subtitle" id="historyCountText">Showing 0 of 0 transactions (newest first)</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filter & Search Controls (F4) -->
+            <div class="filters-panel" aria-label="Filter and search transactions">
+              <div class="filter-search-box">
+                <label for="searchInput" class="sr-only">Search transactions</label>
+                <input type="search" id="searchInput" class="form-input"
+                  placeholder="Search notes, category, amount, or date..." autocomplete="off">
+              </div>
+
+              <div class="filters-row">
+                <div class="form-group">
+                  <label for="filterCategory" class="form-label-sm">Category</label>
+                  <select id="filterCategory" class="form-input form-input-sm">
+                    <option value="all">All Categories</option>
+                    <option value="Pocket Money">Pocket Money</option>
+                    <option value="Food and Snacks">Food and Snacks</option>
+                    <option value="Travel">Travel</option>
+                    <option value="Books">Books</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="filterFromDate" class="form-label-sm">From Date</label>
+                  <input type="text" id="filterFromDate" class="form-input form-input-sm" placeholder="YYYY-MM-DD"
+                    inputmode="numeric" maxlength="10" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                  <label for="filterToDate" class="form-label-sm">To Date</label>
+                  <input type="text" id="filterToDate" class="form-input form-input-sm" placeholder="YYYY-MM-DD"
+                    inputmode="numeric" maxlength="10" autocomplete="off">
+                </div>
+
+                <div class="filter-clear-wrap">
+                  <button type="button" id="clearFiltersBtn" class="btn btn-ghost btn-sm">Clear Filters</button>
+                </div>
+              </div>
+              <p class="field-error" id="filterError" role="alert"></p>
+            </div>
+
+            <!-- Saved Transactions List (F2 & F3) -->
+            <div id="transactionList" class="transaction-list" aria-live="polite"></div>
+
+            <div id="historyEmptyState" class="empty-state" hidden>
+              <p id="historyEmptyMessage">No transactions saved yet. Add your first entry using the form.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Budget Keeper (Full-Width Balanced Card) -->
+      <section id="budgetSection" class="card" aria-labelledby="budgetHeading">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-icon section-icon-amber" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20V10" />
+                <path d="M18 20V4" />
+                <path d="M6 20v-4" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="budgetHeading" class="section-title">Budget Keeper</h2>
+              <p class="section-subtitle">Monthly cap, safe daily spend &amp; category limits</p>
+            </div>
+          </div>
+          <span id="budgetStatusBadge" class="pill-badge">Not set</span>
+        </div>
+
+        <div class="budget-keeper-grid">
+          <div class="budget-keeper-left">
+            <div class="budget-display">
+              <div class="progress-track" role="progressbar" id="budgetProgressBar" aria-valuemin="0" aria-valuemax="100"
+                aria-valuenow="0" aria-label="Monthly budget usage">
+                <div class="progress-fill budget-fill" id="budgetProgressFill" style="width: 0%;"></div>
+              </div>
+              <div class="goal-stats-row">
+                <span>Spent: <strong id="budgetSpentAmount">₹0</strong></span>
+                <span>Limit: <strong id="budgetLimitAmount">Not set</strong></span>
+              </div>
+              <p id="budgetRemainingText" class="goal-remaining-text">Set a monthly budget limit below to track spending
+                pace.</p>
+              <p id="budgetSafeDailyText" class="budget-safe-daily" hidden></p>
+            </div>
+
+            <form id="budgetForm" class="budget-form" novalidate>
+              <div class="budget-input-row">
+                <div class="form-group">
+                  <label for="budgetAmount" class="sr-only">Monthly Budget Limit (₹)</label>
+                  <input type="text" id="budgetAmount" class="form-input form-input-sm"
+                    placeholder="Monthly limit (₹), e.g. 3000" inputmode="decimal" autocomplete="off"
+                    aria-describedby="budgetAmountError">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Set Budget</button>
+                <button type="button" id="clearBudgetBtn" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+              <p class="field-error" id="budgetAmountError" role="alert"></p>
+            </form>
+          </div>
+
+          <!-- Category Caps inside Budget Keeper -->
+          <div class="category-budgets-box">
+            <div class="category-budgets-header">
+              <span class="form-label-sm">Category Caps (Optional)</span>
+              <span id="categoryBudgetsCount" class="optional-tag">0 active</span>
+            </div>
+
+            <form id="categoryBudgetForm" class="budget-form" novalidate>
+              <div class="cat-budget-row">
+                <select id="catBudgetCategory" class="form-input form-input-sm" aria-label="Category for budget cap">
+                  <option value="">Category...</option>
+                  <option value="Food and Snacks">Food and Snacks</option>
+                  <option value="Travel">Travel</option>
+                  <option value="Books">Books</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Other">Other</option>
+                </select>
+                <input type="text" id="catBudgetAmount" class="form-input form-input-sm" placeholder="Cap (₹)"
+                  inputmode="decimal" autocomplete="off" aria-label="Category cap amount in rupees">
+                <button type="submit" class="btn btn-secondary btn-sm">Save Cap</button>
+              </div>
+              <p class="field-error" id="catBudgetError" role="alert"></p>
+            </form>
+
+            <div id="categoryBudgetsList" class="cat-budgets-list" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom-Left Software Reset Footer -->
+    <footer class="app-footer">
+      <button type="button" id="fullResetBtn" class="btn btn-danger-outline btn-sm"
+        title="Erase all saved transactions, goals, budgets, and settings from this browser">
+        Reset Software
+      </button>
+      <span class="footer-note">Clears all saved MoneyWise data from this browser</span>
+    </footer>
+  </div>
+
+  <!-- Edit Transaction Modal (F3) -->
+  <div id="editModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-dialog card" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="modal-header">
+        <h2 id="editModalTitle" class="section-title">Edit Transaction</h2>
+        <button type="button" id="closeEditModalBtn" class="icon-btn" aria-label="Close edit dialog">
+          &times;
+        </button>
+      </div>
+
+      <form id="editTransactionForm" class="stack-form" novalidate>
+        <input type="hidden" id="editTxId">
+
+        <div class="form-group">
+          <span class="form-label">Transaction Type <span class="required-mark">*</span></span>
+          <div class="segmented-control" role="radiogroup" aria-label="Edit Money In or Out">
+            <label class="segment-option">
+              <input type="radio" name="editTxType" value="in">
+              <span class="segment-pill segment-in">+ Money In</span>
+            </label>
+            <label class="segment-option">
+              <input type="radio" name="editTxType" value="out">
+              <span class="segment-pill segment-out">- Money Out</span>
+            </label>
+          </div>
+          <p class="field-error" id="editTxTypeError" role="alert"></p>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="editTxDate" class="form-label">Date <span class="required-mark">*</span></label>
+            <input type="text" id="editTxDate" class="form-input" placeholder="YYYY-MM-DD" inputmode="numeric"
+              maxlength="10" autocomplete="off" aria-describedby="editTxDateError" required>
+            <p class="field-error" id="editTxDateError" role="alert"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="editTxAmount" class="form-label">Amount (₹) <span class="required-mark">*</span></label>
+            <input type="text" id="editTxAmount" class="form-input" placeholder="e.g. 250" inputmode="decimal"
+              autocomplete="off" aria-describedby="editTxAmountError" required>
+            <p class="field-error" id="editTxAmountError" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editTxCategory" class="form-label">Category <span class="required-mark">*</span></label>
+          <select id="editTxCategory" class="form-input" aria-describedby="editTxCategoryError" required>
+            <option value="">Select a category...</option>
+            <option value="Pocket Money">Pocket Money</option>
+            <option value="Food and Snacks">Food and Snacks</option>
+            <option value="Travel">Travel</option>
+            <option value="Books">Books</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Other">Other</option>
+          </select>
+          <p class="field-error" id="editTxCategoryError" role="alert"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="editTxNote" class="form-label">Note <span class="optional-tag">(Optional)</span></label>
+          <input type="text" id="editTxNote" class="form-input" placeholder="Optional note..." maxlength="120"
+            autocomplete="off">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelEditModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+
+</html>
